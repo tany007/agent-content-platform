@@ -9,7 +9,7 @@ import lombok.Setter;
 @Setter
 public class UpdateMissionRequest {
 
-    private UUID missionId;
     private String title;
+
     private String objective;
 }
