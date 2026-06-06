@@ -6,16 +6,16 @@ import io.tany.signalforge.platform.mission.dto.CreateMissionRequest;
 import io.tany.signalforge.platform.mission.dto.MissionResponse;
 import io.tany.signalforge.platform.mission.dto.UpdateMissionRequest;
 import io.tany.signalforge.platform.mission.entity.Mission;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+@Service
 public class MissionServiceImpl implements MissionService {
     private final MissionRepository missionRepository;
 
-    @Autowired
     public MissionServiceImpl(MissionRepository missionRepository) {
         this.missionRepository = missionRepository;
     }
@@ -38,19 +38,20 @@ public class MissionServiceImpl implements MissionService {
     }
 
     @Override
-    public MissionResponse updateMission(UpdateMissionRequest request) {
-
-        UUID missionId = request.getMissionId();
+    public MissionResponse updateMission(UUID missionId, UpdateMissionRequest request) {
+        if (request.getTitle() == null && request.getObjective() == null) {
+            throw new IllegalArgumentException("Mission title and objective must be provided");
+        }
 
         Mission existingMission = missionRepository.findById(missionId)
-                .orElseThrow(() -> new RuntimeException("Mission not found"));
+                .orElseThrow(() -> new RuntimeException("Mission not found with id: "+ missionId));
 
             existingMission.setTitle(request.getTitle());
             existingMission.setObjective(request.getObjective());
             existingMission.setUpdatedAt(Instant.now());
-            missionRepository.save(existingMission);
 
-        return MissionResponse.from(existingMission);
+            Mission updatedMission = missionRepository.save(existingMission);
+            return MissionResponse.from(updatedMission);
     }
 
     @Override
@@ -75,5 +76,49 @@ public class MissionServiceImpl implements MissionService {
     public List<MissionResponse> getAllMissions() {
         List<Mission> missions = missionRepository.findAll();
         return missions.stream().map(MissionResponse::from).toList();
+    }
+
+    @Override
+    public void markInProgress(UUID id) {
+        Mission mission =
+                missionRepository.findById(id)
+                        .orElseThrow(() -> new RuntimeException("Mission not found"));
+
+        mission.setStatus(MissionStatus.IN_PROGRESS);
+        mission.setUpdatedAt(Instant.now());
+        missionRepository.save(mission);
+    }
+
+    @Override
+    public void markWaitingApproval(UUID missionId) {
+        Mission mission =
+                missionRepository.findById(missionId)
+                        .orElseThrow(() -> new RuntimeException("Mission not found"));
+
+        mission.setStatus(MissionStatus.WAITING_APPROVAL);
+        mission.setUpdatedAt(Instant.now());
+        missionRepository.save(mission);
+    }
+
+    @Override
+    public void markPublished(UUID missionId) {
+        Mission mission =
+                missionRepository.findById(missionId)
+                        .orElseThrow(() -> new RuntimeException("Mission not found"));
+
+        mission.setStatus(MissionStatus.PUBLISHED);
+        mission.setUpdatedAt(Instant.now());
+        missionRepository.save(mission);
+    }
+
+    @Override
+    public void markFailed(UUID missionId) {
+        Mission mission =
+                missionRepository.findById(missionId)
+                        .orElseThrow(() -> new RuntimeException("Mission not found"));
+
+        mission.setStatus(MissionStatus.FAILED);
+        mission.setUpdatedAt(Instant.now());
+        missionRepository.save(mission);
     }
 }
