@@ -1,16 +1,19 @@
 package io.tany.signalforge.platform.workflow.dto;
 
 import io.tany.signalforge.contracts.enums.WorkflowStatus;
+import io.tany.signalforge.platform.mission.dto.MissionResponse;
+import io.tany.signalforge.platform.mission.entity.Mission;
 import io.tany.signalforge.platform.workflow.entity.WorkflowExecution;
 import io.tany.signalforge.platform.workflow.stages.WorkflowStage;
+
+import java.time.Instant;
+import java.util.UUID;
+
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import lombok.Builder;
 import lombok.Data;
-
-import java.time.Instant;
-import java.util.UUID;
 
 @Data
 @Builder
@@ -33,7 +36,7 @@ public class WorkflowResponse {
 
     public static WorkflowResponse from(WorkflowExecution workflowExecution) {
         return WorkflowResponse.builder()
-                .executionId(workflowExecution.getExecutionId())
+                .executionId(workflowExecution.getId())
                 .missionId(workflowExecution.getMissionId())
                 .status(workflowExecution.getStatus())
                 .currentStage(workflowExecution.getCurrentStage())
