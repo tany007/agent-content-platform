@@ -33,7 +33,7 @@ public class WorkflowResponse {
 
     public static WorkflowResponse from(WorkflowExecution workflowExecution) {
         return WorkflowResponse.builder()
-                .executionId(workflowExecution.getExecutionId())
+                .executionId(workflowExecution.getId())
                 .missionId(workflowExecution.getMissionId())
                 .status(workflowExecution.getStatus())
                 .currentStage(workflowExecution.getCurrentStage())
