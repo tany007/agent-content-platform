@@ -40,10 +40,4 @@ public class WorkflowController {
         WorkflowResponse response = workflowService.updateWorkflow(missionId, status);
         return ResponseEntity.ok(response);
     }
-
-    @ExceptionHandler(RuntimeException.class)
-    public ResponseEntity<String> handleRuntimeException(RuntimeException ex) {
-        // Log the exception properly in production
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
-    }
 }

@@ -1,5 +1,6 @@
 package io.tany.signalforge.platform.mission.service;
 
+import io.tany.signalforge.common.exception.MissionNotFoundException;
 import io.tany.signalforge.contracts.enums.MissionStatus;
 import io.tany.signalforge.platform.mission.repository.MissionRepository;
 import io.tany.signalforge.platform.mission.dto.CreateMissionRequest;
@@ -44,7 +45,7 @@ public class MissionServiceImpl implements MissionService {
         }
 
         Mission existingMission = missionRepository.findById(missionId)
-                .orElseThrow(() -> new RuntimeException("Mission not found with id: "+ missionId));
+                .orElseThrow(() -> new MissionNotFoundException("Mission not found with id: "+ missionId));
 
             existingMission.setTitle(request.getTitle());
             existingMission.setObjective(request.getObjective());
@@ -55,19 +56,19 @@ public class MissionServiceImpl implements MissionService {
     }
 
     @Override
-    public MissionResponse getMission(UUID id) {
+    public MissionResponse getMission(UUID missionId) {
         Mission mission =
-                missionRepository.findById(id)
-                        .orElseThrow(() -> new RuntimeException("Mission not found"));
+                missionRepository.findById(missionId)
+                        .orElseThrow(() -> new MissionNotFoundException("Mission not found : " + missionId));
 
         return MissionResponse.from(mission);
     }
 
     @Override
-    public void deleteMission(UUID id) {
+    public void deleteMission(UUID missionId) {
         Mission mission =
-                missionRepository.findById(id)
-                        .orElseThrow(() -> new RuntimeException("Mission not found"));
+                missionRepository.findById(missionId)
+                        .orElseThrow(() -> new MissionNotFoundException("Mission not found : " + missionId));
 
         missionRepository.delete(mission);
     }
@@ -79,10 +80,10 @@ public class MissionServiceImpl implements MissionService {
     }
 
     @Override
-    public void markInProgress(UUID id) {
+    public void markInProgress(UUID missionId) {
         Mission mission =
-                missionRepository.findById(id)
-                        .orElseThrow(() -> new RuntimeException("Mission not found"));
+                missionRepository.findById(missionId)
+                        .orElseThrow(() -> new MissionNotFoundException("Mission not found : " + missionId));
 
         mission.setStatus(MissionStatus.IN_PROGRESS);
         mission.setUpdatedAt(Instant.now());
@@ -93,7 +94,7 @@ public class MissionServiceImpl implements MissionService {
     public void markWaitingApproval(UUID missionId) {
         Mission mission =
                 missionRepository.findById(missionId)
-                        .orElseThrow(() -> new RuntimeException("Mission not found"));
+                        .orElseThrow(() -> new MissionNotFoundException("Mission not found : " + missionId));
 
         mission.setStatus(MissionStatus.WAITING_APPROVAL);
         mission.setUpdatedAt(Instant.now());
@@ -104,7 +105,7 @@ public class MissionServiceImpl implements MissionService {
     public void markApproved(UUID missionId) {
         Mission mission =
                 missionRepository.findById(missionId)
-                        .orElseThrow(() -> new RuntimeException("Mission not found"));
+                        .orElseThrow(() -> new MissionNotFoundException("Mission not found : " + missionId));
         mission.setStatus(MissionStatus.APPROVED);
         mission.setUpdatedAt(Instant.now());
         missionRepository.save(mission);
@@ -114,7 +115,7 @@ public class MissionServiceImpl implements MissionService {
     public void markRejected(UUID missionId) {
         Mission mission =
                 missionRepository.findById(missionId)
-                        .orElseThrow(() -> new RuntimeException("Mission not found"));
+                        .orElseThrow(() -> new MissionNotFoundException("Mission not found : " + missionId));
 
         mission.setStatus(MissionStatus.REJECTED);
         mission.setUpdatedAt(Instant.now());
@@ -125,7 +126,7 @@ public class MissionServiceImpl implements MissionService {
     public void markPublished(UUID missionId) {
         Mission mission =
                 missionRepository.findById(missionId)
-                        .orElseThrow(() -> new RuntimeException("Mission not found"));
+                        .orElseThrow(() -> new MissionNotFoundException("Mission not found : " + missionId));
 
         mission.setStatus(MissionStatus.PUBLISHED);
         mission.setUpdatedAt(Instant.now());
@@ -136,7 +137,7 @@ public class MissionServiceImpl implements MissionService {
     public void markFailed(UUID missionId) {
         Mission mission =
                 missionRepository.findById(missionId)
-                        .orElseThrow(() -> new RuntimeException("Mission not found"));
+                        .orElseThrow(() -> new MissionNotFoundException("Mission not found : " + missionId));
 
         mission.setStatus(MissionStatus.FAILED);
         mission.setUpdatedAt(Instant.now());

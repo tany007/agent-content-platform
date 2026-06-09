@@ -49,14 +49,4 @@ public class ApprovalController {
         List<ApprovalResponse> responses = approvalService.getApprovalHistory(missionId);
         return ResponseEntity.ok(responses);
     }
-
-    /**
-     * Global handler for runtime exceptions - customize as needed.
-     */
-    @ExceptionHandler(RuntimeException.class)
-    public ResponseEntity<String> handleRuntimeException(RuntimeException ex) {
-        // Log the error properly in real production scenarios
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
-    }
-
 }
