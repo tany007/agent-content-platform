@@ -1,7 +1,7 @@
 package io.tany.signalforge.platform.mission.service;
 
 import io.tany.signalforge.contracts.enums.MissionStatus;
-import io.tany.signalforge.platform.mission.Repository.MissionRepository;
+import io.tany.signalforge.platform.mission.repository.MissionRepository;
 import io.tany.signalforge.platform.mission.dto.CreateMissionRequest;
 import io.tany.signalforge.platform.mission.dto.MissionResponse;
 import io.tany.signalforge.platform.mission.dto.UpdateMissionRequest;

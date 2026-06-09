@@ -41,8 +41,5 @@ public class WorkflowResponse {
                 .completedAt(workflowExecution.getCompletedAt())
                 .build();
 
-
-
-
     }
 }
