@@ -1,5 +1,6 @@
 package io.tany.signalforge.platform.approval.service;
 
+import io.tany.signalforge.common.exception.ApprovalNotFoundException;
 import io.tany.signalforge.contracts.enums.ApprovalStatus;
 import io.tany.signalforge.platform.approval.dto.ApprovalRequest;
 import io.tany.signalforge.platform.approval.dto.ApprovalResponse;
@@ -37,7 +38,7 @@ public class ApprovalServiceImpl implements ApprovalService {
     @Override
     public ApprovalResponse getApproval(UUID missionId) {
         Approval approval = approvalRepository.findByMissionId(missionId)
-                .orElseThrow(() -> new RuntimeException("Approval not found for missionId: " + missionId));
+                .orElseThrow(() -> new ApprovalNotFoundException(missionId));
 
         return ApprovalResponse.from(approval);
     }
@@ -53,7 +54,7 @@ public class ApprovalServiceImpl implements ApprovalService {
     @Override
     public void approve(UUID approvalId) {
         Approval approval = approvalRepository.findById(approvalId)
-                .orElseThrow(() -> new RuntimeException("Approval not found for approvalId: " + approvalId));
+                .orElseThrow(() -> new ApprovalNotFoundException("Approval not found for approvalId: " + approvalId));
 
         approval.setStatus(ApprovalStatus.APPROVED);
         approval.setApprovedAt(Instant.now());
@@ -64,7 +65,7 @@ public class ApprovalServiceImpl implements ApprovalService {
     @Override
     public void reject(UUID approvalId, String comments) {
         Approval approval = approvalRepository.findById(approvalId)
-                .orElseThrow(() -> new RuntimeException("Approval not found for approvalId: " + approvalId));
+                .orElseThrow(() -> new ApprovalNotFoundException("Approval not found for approvalId: " + approvalId));
 
         approval.setStatus(ApprovalStatus.REJECTED);
         approval.setComments(comments);

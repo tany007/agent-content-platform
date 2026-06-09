@@ -1,5 +1,6 @@
 package io.tany.signalforge.platform.workflow.service;
 
+import io.tany.signalforge.common.exception.WorkflowNotFoundException;
 import io.tany.signalforge.contracts.enums.WorkflowStatus;
 import io.tany.signalforge.platform.mission.service.MissionService;
 import io.tany.signalforge.platform.workflow.dto.WorkflowResponse;
@@ -39,7 +40,7 @@ public class WorkflowServiceImpl implements WorkflowService {
     public WorkflowResponse getWorkflow(UUID missionId) {
 
         WorkflowExecution workflowExecution = workflowRepository.findTopByMissionIdOrderByStartedAtDesc(missionId)
-                .orElseThrow(() -> new RuntimeException("Workflow not found for mission id: " + missionId));
+                .orElseThrow(() -> new WorkflowNotFoundException("Workflow not found for mission id: " + missionId));
         return WorkflowResponse.from(workflowExecution);
 
     }
@@ -47,7 +48,7 @@ public class WorkflowServiceImpl implements WorkflowService {
     @Override
     public WorkflowResponse updateWorkflow(UUID missionId, WorkflowStatus status) {
         WorkflowExecution workflowExecution = workflowRepository.findTopByMissionIdOrderByStartedAtDesc(missionId)
-                .orElseThrow(() -> new RuntimeException("Workflow not found for mission id: " + missionId));
+                .orElseThrow(() -> new WorkflowNotFoundException("Workflow not found for mission id: " + missionId));
         workflowExecution.setStatus(status);
         workflowExecution.setCompletedAt(Instant.now());
         return WorkflowResponse.from(workflowRepository.save(workflowExecution));
@@ -56,7 +57,7 @@ public class WorkflowServiceImpl implements WorkflowService {
     @Override
     public WorkflowResponse completeWorkflow(UUID missionId) {
         WorkflowExecution workflowExecution = workflowRepository.findTopByMissionIdOrderByStartedAtDesc(missionId)
-                .orElseThrow(() -> new RuntimeException("Workflow not found for mission id: " + missionId));
+                .orElseThrow(() -> new WorkflowNotFoundException("Workflow not found for mission id: " + missionId));
         workflowExecution.setStatus(WorkflowStatus.COMPLETED);
         workflowExecution.setCompletedAt(Instant.now());
         return WorkflowResponse.from(workflowRepository.save(workflowExecution));
@@ -65,7 +66,7 @@ public class WorkflowServiceImpl implements WorkflowService {
     @Override
     public WorkflowResponse failWorkflow(UUID missionId) {
         WorkflowExecution workflowExecution = workflowRepository.findTopByMissionIdOrderByStartedAtDesc(missionId)
-                .orElseThrow(() -> new RuntimeException("Workflow not found for mission id: " + missionId));
+                .orElseThrow(() -> new WorkflowNotFoundException("Workflow not found for mission id: " + missionId));
         workflowExecution.setStatus(WorkflowStatus.FAILED);
         workflowExecution.setCompletedAt(Instant.now());
         return WorkflowResponse.from(workflowRepository.save(workflowExecution));
