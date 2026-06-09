@@ -101,6 +101,27 @@ public class MissionServiceImpl implements MissionService {
     }
 
     @Override
+    public void markApproved(UUID missionId) {
+        Mission mission =
+                missionRepository.findById(missionId)
+                        .orElseThrow(() -> new RuntimeException("Mission not found"));
+        mission.setStatus(MissionStatus.APPROVED);
+        mission.setUpdatedAt(Instant.now());
+        missionRepository.save(mission);
+    }
+
+    @Override
+    public void markRejected(UUID missionId) {
+        Mission mission =
+                missionRepository.findById(missionId)
+                        .orElseThrow(() -> new RuntimeException("Mission not found"));
+
+        mission.setStatus(MissionStatus.REJECTED);
+        mission.setUpdatedAt(Instant.now());
+        missionRepository.save(mission);
+    }
+
+    @Override
     public void markPublished(UUID missionId) {
         Mission mission =
                 missionRepository.findById(missionId)
