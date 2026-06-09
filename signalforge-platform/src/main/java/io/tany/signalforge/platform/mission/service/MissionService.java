@@ -23,6 +23,10 @@ public interface MissionService {
 
     void markWaitingApproval(UUID missionId);
 
+    void markApproved(UUID missionId);
+
+    void markRejected(UUID missionId);
+
     void markPublished(UUID missionId);
 
     void markFailed(UUID missionId);

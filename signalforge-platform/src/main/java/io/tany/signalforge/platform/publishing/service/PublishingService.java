@@ -1,10 +1,8 @@
-package io.tany.signalforge.platform.publishing.Service;
+package io.tany.signalforge.platform.publishing.service;
 
 import io.tany.signalforge.contracts.enums.PublishingPlatform;
-import io.tany.signalforge.contracts.enums.PublishingStatus;
 import io.tany.signalforge.platform.publishing.dto.PublishRequest;
 import io.tany.signalforge.platform.publishing.dto.PublishResponse;
-import io.tany.signalforge.platform.publishing.entity.PublishedContent;
 
 import java.util.List;
 import java.util.Optional;

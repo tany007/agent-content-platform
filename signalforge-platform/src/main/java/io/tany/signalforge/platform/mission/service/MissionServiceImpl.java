@@ -1,7 +1,7 @@
 package io.tany.signalforge.platform.mission.service;
 
 import io.tany.signalforge.contracts.enums.MissionStatus;
-import io.tany.signalforge.platform.mission.Repository.MissionRepository;
+import io.tany.signalforge.platform.mission.repository.MissionRepository;
 import io.tany.signalforge.platform.mission.dto.CreateMissionRequest;
 import io.tany.signalforge.platform.mission.dto.MissionResponse;
 import io.tany.signalforge.platform.mission.dto.UpdateMissionRequest;
@@ -96,6 +96,27 @@ public class MissionServiceImpl implements MissionService {
                         .orElseThrow(() -> new RuntimeException("Mission not found"));
 
         mission.setStatus(MissionStatus.WAITING_APPROVAL);
+        mission.setUpdatedAt(Instant.now());
+        missionRepository.save(mission);
+    }
+
+    @Override
+    public void markApproved(UUID missionId) {
+        Mission mission =
+                missionRepository.findById(missionId)
+                        .orElseThrow(() -> new RuntimeException("Mission not found"));
+        mission.setStatus(MissionStatus.APPROVED);
+        mission.setUpdatedAt(Instant.now());
+        missionRepository.save(mission);
+    }
+
+    @Override
+    public void markRejected(UUID missionId) {
+        Mission mission =
+                missionRepository.findById(missionId)
+                        .orElseThrow(() -> new RuntimeException("Mission not found"));
+
+        mission.setStatus(MissionStatus.REJECTED);
         mission.setUpdatedAt(Instant.now());
         missionRepository.save(mission);
     }

@@ -1,7 +1,6 @@
-package io.tany.signalforge.platform.publishing.Repository;
+package io.tany.signalforge.platform.publishing.repository;
 
 import io.tany.signalforge.contracts.enums.PublishingPlatform;
-import io.tany.signalforge.contracts.enums.PublishingStatus;
 import io.tany.signalforge.platform.publishing.entity.PublishedContent;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;

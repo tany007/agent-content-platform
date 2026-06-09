@@ -1,4 +1,4 @@
-package io.tany.signalforge.platform.mission.Controller;
+package io.tany.signalforge.platform.mission.controller;
 
 import io.tany.signalforge.platform.mission.dto.CreateMissionRequest;
 import io.tany.signalforge.platform.mission.dto.MissionResponse;
@@ -65,5 +65,12 @@ public class MissionController {
         missionService.deleteMission(id);
         return ResponseEntity.noContent().build();
     }
+
+    @ExceptionHandler(RuntimeException.class)
+    public ResponseEntity<String> handleRuntimeException(RuntimeException ex) {
+        // Log exception for production
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
+    }
+
 
 }
