@@ -12,6 +12,7 @@ import java.util.UUID;
 @Entity
 @Getter
 @Setter
+@Table(name = "workflow_executions")
 public class WorkflowExecution {
 
     @Id

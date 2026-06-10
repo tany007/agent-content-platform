@@ -2,7 +2,6 @@ package io.tany.signalforge.platform.publishing.entity;
 
 import io.tany.signalforge.contracts.enums.PublishingPlatform;
 import io.tany.signalforge.contracts.enums.PublishingStatus;
-import io.tany.signalforge.contracts.enums.WorkflowStatus;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -13,6 +12,7 @@ import java.util.UUID;
 @Entity
 @Getter
 @Setter
+@Table(name = "published_content")
 public class PublishedContent {
 
     @Id

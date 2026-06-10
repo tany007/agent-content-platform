@@ -8,12 +8,14 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import lombok.Builder;
 import lombok.Data;
+import lombok.Getter;
 
 import java.time.Instant;
 import java.util.UUID;
 
 @Data
 @Builder
+@Getter
 public class WorkflowResponse {
 
     @Id

@@ -7,11 +7,13 @@ import io.tany.signalforge.platform.approval.dto.ApprovalResponse;
 import io.tany.signalforge.platform.approval.entity.Approval;
 import io.tany.signalforge.platform.approval.repository.ApprovalRepository;
 import io.tany.signalforge.platform.mission.service.MissionService;
+import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+@Service
 public class ApprovalServiceImpl implements ApprovalService {
 
     private final MissionService missionService;
