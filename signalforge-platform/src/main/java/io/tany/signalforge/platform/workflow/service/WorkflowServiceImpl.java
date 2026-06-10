@@ -6,19 +6,22 @@ import io.tany.signalforge.platform.mission.service.MissionService;
 import io.tany.signalforge.platform.workflow.dto.WorkflowResponse;
 import io.tany.signalforge.platform.workflow.entity.WorkflowExecution;
 import io.tany.signalforge.platform.workflow.repository.WorkflowRepository;
+import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.UUID;
 
+@Service
 public class WorkflowServiceImpl implements WorkflowService {
 
     private final WorkflowRepository workflowRepository;
 
-    private MissionService missionService;
+    private final MissionService missionService;
 
 
-    public WorkflowServiceImpl(WorkflowRepository workflowRepository) {
+    public WorkflowServiceImpl(WorkflowRepository workflowRepository, MissionService missionService) {
         this.workflowRepository = workflowRepository;
+        this.missionService = missionService;
     }
 
     @Override

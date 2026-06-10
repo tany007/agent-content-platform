@@ -1,4 +1,4 @@
-package io.tany.signalforge.platform.mission;
+package io.tany.signalforge.platform;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
