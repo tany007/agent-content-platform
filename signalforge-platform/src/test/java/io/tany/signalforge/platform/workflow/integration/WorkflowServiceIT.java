@@ -1,14 +1,21 @@
 package io.tany.signalforge.platform.workflow.integration;
 
+import io.tany.signalforge.common.exception.MissionNotFoundException;
+import io.tany.signalforge.common.exception.WorkflowAlreadyRunningException;
+import io.tany.signalforge.contracts.enums.MissionStatus;
 import io.tany.signalforge.contracts.enums.WorkflowStatus;
 import io.tany.signalforge.platform.mission.dto.CreateMissionRequest;
 import io.tany.signalforge.platform.mission.service.MissionService;
 import io.tany.signalforge.platform.support.PostgresTestContainerITBaseClass;
+import io.tany.signalforge.platform.workflow.repository.WorkflowRepository;
 import io.tany.signalforge.platform.workflow.service.WorkflowService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 
 public class WorkflowServiceIT extends PostgresTestContainerITBaseClass {
 
@@ -17,6 +24,9 @@ public class WorkflowServiceIT extends PostgresTestContainerITBaseClass {
 
     @Autowired
     private MissionService missionService;
+
+    @Autowired
+    private WorkflowRepository workflowRepository;
 
     @Test
     void startWorkflow_andLoadLatestByMissionId() {
@@ -34,5 +44,110 @@ public class WorkflowServiceIT extends PostgresTestContainerITBaseClass {
         assertThat(latest.getMissionId()).isEqualTo(missionId);
         assertThat(latest.getStatus()).isEqualTo(WorkflowStatus.RUNNING);
         assertThat(latest.getStartedAt()).isNotNull();
+    }
+
+    @Test
+    void workflow_cannot_be_started_for_invalid_mission() {
+        UUID nonExistentMissionId = UUID.randomUUID();
+
+        assertThatThrownBy(() -> workflowService.startWorkflow(nonExistentMissionId))
+                .isInstanceOf(MissionNotFoundException.class);
+    }
+
+    @Test
+    void starting_same_mission_twice_should_throw_WorkflowAlreadyRunningException() {
+        CreateMissionRequest createMissionRequest = new CreateMissionRequest();
+        createMissionRequest.setTitle("Test Mission");
+        createMissionRequest.setObjective("Test Objective");
+
+        var mission = missionService.createMission(createMissionRequest);
+        var missionId = mission.getId();
+
+        // First start should succeed
+        workflowService.startWorkflow(missionId);
+
+        // Second start should throw
+        assertThatThrownBy(() -> workflowService.startWorkflow(missionId))
+                .isInstanceOf(WorkflowAlreadyRunningException.class);
+    }
+
+    @Test
+    void workflow_failure_flow() {
+        CreateMissionRequest createMissionRequest = new CreateMissionRequest();
+        createMissionRequest.setTitle("Test Mission");
+        createMissionRequest.setObjective("Test Objective");
+
+        var mission = missionService.createMission(createMissionRequest);
+        var missionId = mission.getId();
+
+        // Start workflow
+        workflowService.startWorkflow(missionId);
+
+        // Verify workflow is running and mission is in progress
+        var runningWorkflow = workflowService.getWorkflow(missionId);
+        assertThat(runningWorkflow).isNotNull();
+        assertThat(runningWorkflow.getMissionId()).isEqualTo(missionId);
+        assertThat(runningWorkflow.getStatus()).isEqualTo(WorkflowStatus.RUNNING);
+        assertThat(runningWorkflow.getStartedAt()).isNotNull();
+
+        var missionInProgress = missionService.getMission(missionId);
+        assertThat(missionInProgress.getStatus()).isEqualTo(MissionStatus.IN_PROGRESS);
+
+        // Fail the workflow
+        workflowService.updateWorkflow(missionId, WorkflowStatus.FAILED);
+
+        // Verify workflow status is FAILED
+        var failedWorkflow = workflowService.getWorkflow(missionId);
+        assertThat(failedWorkflow).isNotNull();
+        assertThat(failedWorkflow.getMissionId()).isEqualTo(missionId);
+        assertThat(failedWorkflow.getStatus()).isEqualTo(WorkflowStatus.FAILED);
+        assertThat(failedWorkflow.getCompletedAt()).isNotNull();
+
+        // Verify mission status is FAILED
+        var failedMission = missionService.getMission(missionId);
+        assertThat(failedMission.getStatus()).isEqualTo(MissionStatus.FAILED);
+    }
+
+    @Test
+    void workflow_retry_should_create_new_execution_and_preserve_history() {
+        CreateMissionRequest createMissionRequest = new CreateMissionRequest();
+        createMissionRequest.setTitle("Test Mission");
+        createMissionRequest.setObjective("Test Objective");
+
+        var mission = missionService.createMission(createMissionRequest);
+        var missionId = mission.getId();
+
+        workflowService.startWorkflow(missionId);
+        workflowService.updateWorkflow(missionId, WorkflowStatus.FAILED);
+
+        workflowService.startWorkflow(missionId);
+
+        var runningWorkflow = workflowService.getWorkflow(missionId);
+        assertThat(runningWorkflow).isNotNull();
+        assertThat(runningWorkflow.getMissionId()).isEqualTo(missionId);
+        assertThat(runningWorkflow.getAttemptNumber()).isEqualTo(2);
+        assertThat(runningWorkflow.getStatus()).isEqualTo(WorkflowStatus.RUNNING);
+        assertThat(runningWorkflow.getStartedAt()).isNotNull();
+        assertThat(runningWorkflow.getCompletedAt()).isNull();
+
+        workflowService.completeWorkflow(missionId);
+
+        var completedWorkflow = workflowService.getWorkflow(missionId);
+        assertThat(completedWorkflow).isNotNull();
+        assertThat(completedWorkflow.getMissionId()).isEqualTo(missionId);
+        assertThat(completedWorkflow.getAttemptNumber()).isEqualTo(2);
+        assertThat(completedWorkflow.getStatus()).isEqualTo(WorkflowStatus.COMPLETED);
+        assertThat(completedWorkflow.getStartedAt()).isNotNull();
+        assertThat(completedWorkflow.getCompletedAt()).isNotNull();
+
+        var executions = workflowRepository.findAllByMissionIdOrderByStartedAtDesc(missionId);
+
+        assertThat(executions).hasSize(2);
+
+        assertThat(executions.get(0).getAttemptNumber()).isEqualTo(2);
+        assertThat(executions.get(0).getStatus()).isEqualTo(WorkflowStatus.COMPLETED);
+
+        assertThat(executions.get(1).getAttemptNumber()).isEqualTo(1);
+        assertThat(executions.get(1).getStatus()).isEqualTo(WorkflowStatus.FAILED);
     }
 }

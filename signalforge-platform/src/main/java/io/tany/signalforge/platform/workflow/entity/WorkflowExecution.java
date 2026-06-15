@@ -12,15 +12,18 @@ import java.util.UUID;
 @Entity
 @Getter
 @Setter
-@Table(name = "workflow_executions")
+@Table(name = "workflow_executions", uniqueConstraints = {@UniqueConstraint(name = "uk_workflow_mission_attempt", columnNames = {"missionId", "attemptNumber"})})
 public class WorkflowExecution {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(unique = true)
+    @Column(nullable = false)
     private UUID missionId;
+
+    @Column(nullable = false)
+    private Integer attemptNumber;
 
     @Enumerated(EnumType.STRING)
     private WorkflowStatus status;

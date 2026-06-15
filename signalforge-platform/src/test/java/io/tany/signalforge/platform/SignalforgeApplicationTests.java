@@ -1,6 +1,7 @@
 package io.tany.signalforge.platform;
 
 import io.tany.signalforge.contracts.enums.ApprovalStatus;
+import io.tany.signalforge.contracts.enums.MissionStatus;
 import io.tany.signalforge.contracts.enums.PublishingPlatform;
 import io.tany.signalforge.contracts.enums.WorkflowStatus;
 import io.tany.signalforge.platform.approval.dto.ApprovalRequest;
@@ -52,6 +53,21 @@ class SignalforgeApplicationTests extends PostgresTestContainerITBaseClass {
 		assertThat(workflow.getStatus()).isEqualTo(WorkflowStatus.RUNNING);
 		assertThat(workflow.getStartedAt()).isNotNull();
 
+		var missionAfterWorkflow =
+				missionService.getMission(missionId);
+
+		assertThat(missionAfterWorkflow.getStatus())
+				.isEqualTo(MissionStatus.IN_PROGRESS);
+
+		// Complete the Workflow
+		workflowService.completeWorkflow(missionId);
+
+		assertThat(
+				missionService.getMission(missionId)
+						.getStatus())
+				.isEqualTo(
+						MissionStatus.WAITING_APPROVAL);
+
 		// Create approval and approve (approve expects approvalId)
 		ApprovalRequest approvalRequest = new ApprovalRequest();
 		approvalRequest.setMissionId(missionId);
@@ -70,6 +86,12 @@ class SignalforgeApplicationTests extends PostgresTestContainerITBaseClass {
 		assertThat(approval.getStatus()).isEqualTo(ApprovalStatus.APPROVED);
 		assertThat(approval.getApprovedAt()).isNotNull();
 
+		assertThat(
+				missionService.getMission(missionId)
+						.getStatus())
+				.isEqualTo(
+						MissionStatus.APPROVED);
+
 		// Publish
 		PublishRequest publishRequest = new PublishRequest();
 		publishRequest.setMissionId(missionId);
@@ -87,5 +109,9 @@ class SignalforgeApplicationTests extends PostgresTestContainerITBaseClass {
 		assertThat(published).isNotNull();
 		assertThat(published.getMissionId()).isEqualTo(missionId);
 		assertThat(published.getPublishedAt()).isNotNull();
+
+		publishingService.markPublished(publishResponse.getPublishId());
+
+		assertThat(missionService.getMission(missionId).getStatus()).isEqualTo(MissionStatus.PUBLISHED);
 	}
 }

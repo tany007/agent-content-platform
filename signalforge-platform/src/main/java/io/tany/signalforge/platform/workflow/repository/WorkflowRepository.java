@@ -13,5 +13,7 @@ public interface WorkflowRepository extends JpaRepository<WorkflowExecution, UUI
 
     Optional<WorkflowExecution> findTopByMissionIdOrderByStartedAtDesc(UUID missionId);
 
+    Optional<WorkflowExecution> findTopByMissionIdOrderByAttemptNumberDesc(UUID missionId);
+
     List<WorkflowExecution> findAllByMissionIdOrderByStartedAtDesc(UUID missionId);
 }
