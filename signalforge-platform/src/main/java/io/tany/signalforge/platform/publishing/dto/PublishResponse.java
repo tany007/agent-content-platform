@@ -1,5 +1,6 @@
 package io.tany.signalforge.platform.publishing.dto;
 
+import io.tany.signalforge.contracts.enums.PublishingPlatform;
 import io.tany.signalforge.contracts.enums.PublishingStatus;
 import io.tany.signalforge.platform.publishing.entity.PublishedContent;
 import lombok.Builder;
@@ -20,7 +21,7 @@ public class PublishResponse {
 
     private UUID missionId;
 
-    private String platform;
+    private PublishingPlatform platform;
 
     private PublishingStatus status;
 
@@ -31,7 +32,7 @@ public class PublishResponse {
         return PublishResponse.builder()
                 .publishId(publishedContent.getId())
                 .missionId(publishedContent.getMissionId())
-                .platform(publishedContent.getPlatform().name())
+                .platform(publishedContent.getPlatform())
                 .status(publishedContent.getStatus())
                 .publishedAt(publishedContent.getPublishedAt())
                 .build();

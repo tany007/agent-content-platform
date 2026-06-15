@@ -21,9 +21,12 @@ public class WorkflowResponse {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+
     private UUID executionId;
 
     private UUID missionId;
+
+    private Integer attemptNumber;
 
     private WorkflowStatus status;
 
@@ -37,6 +40,7 @@ public class WorkflowResponse {
         return WorkflowResponse.builder()
                 .executionId(workflowExecution.getId())
                 .missionId(workflowExecution.getMissionId())
+                .attemptNumber(workflowExecution.getAttemptNumber())
                 .status(workflowExecution.getStatus())
                 .currentStage(workflowExecution.getCurrentStage())
                 .startedAt(workflowExecution.getStartedAt())
