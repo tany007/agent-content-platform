@@ -2,7 +2,7 @@ package io.tany.signalforge.platform.workflow.dto;
 
 import io.tany.signalforge.contracts.enums.WorkflowStatus;
 import io.tany.signalforge.platform.workflow.entity.WorkflowExecution;
-import io.tany.signalforge.platform.workflow.stages.WorkflowStage;
+import io.tany.signalforge.contracts.workflow.WorkflowStage;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;

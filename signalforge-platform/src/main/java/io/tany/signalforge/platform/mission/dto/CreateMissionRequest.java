@@ -10,4 +10,6 @@ public class CreateMissionRequest {
     private String title;
 
     private String objective;
+
+    private String documentText;
 }

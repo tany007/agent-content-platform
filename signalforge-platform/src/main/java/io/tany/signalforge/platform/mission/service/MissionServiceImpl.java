@@ -28,6 +28,7 @@ public class MissionServiceImpl implements MissionService {
 
         mission.setTitle(request.getTitle());
         mission.setObjective(request.getObjective());
+        mission.setDocumentText(request.getDocumentText());
 
         mission.setStatus(MissionStatus.CREATED);
 

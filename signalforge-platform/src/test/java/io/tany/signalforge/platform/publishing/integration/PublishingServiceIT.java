@@ -4,6 +4,7 @@ import io.tany.signalforge.common.exception.IllegalMissionStateException;
 import io.tany.signalforge.contracts.enums.PublishingPlatform;
 import io.tany.signalforge.platform.approval.dto.ApprovalRequest;
 import io.tany.signalforge.platform.approval.service.ApprovalService;
+import io.tany.signalforge.platform.config.TestConfig;
 import io.tany.signalforge.platform.mission.dto.CreateMissionRequest;
 import io.tany.signalforge.platform.mission.service.MissionService;
 import io.tany.signalforge.platform.publishing.dto.PublishRequest;
@@ -13,12 +14,16 @@ import io.tany.signalforge.platform.support.PostgresTestContainerITBaseClass;
 import io.tany.signalforge.platform.workflow.service.WorkflowService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 
+@SpringBootTest
+@Import(TestConfig.class)
 public class PublishingServiceIT extends PostgresTestContainerITBaseClass {
 
     @Autowired

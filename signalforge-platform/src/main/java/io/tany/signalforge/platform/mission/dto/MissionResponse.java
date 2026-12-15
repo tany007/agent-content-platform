@@ -22,6 +22,8 @@ public class MissionResponse {
 
     private String objective;
 
+    private String documentText;
+
     private MissionStatus status;
 
     private Instant createdAt;
@@ -34,6 +36,7 @@ public class MissionResponse {
                 .id(mission.getId())
                 .title(mission.getTitle())
                 .objective(mission.getObjective())
+                .documentText(mission.getDocumentText())
                 .status(mission.getStatus())
                 .createdAt(mission.getCreatedAt())
                 .updatedAt(mission.getUpdatedAt())

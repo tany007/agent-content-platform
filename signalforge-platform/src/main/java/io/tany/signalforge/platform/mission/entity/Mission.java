@@ -1,11 +1,7 @@
 package io.tany.signalforge.platform.mission.entity;
 
 import io.tany.signalforge.contracts.enums.MissionStatus;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -25,6 +21,9 @@ public class Mission {
     private String title;
 
     private String objective;
+
+    @Column(length = 10000)
+    private String documentText;
 
     private MissionStatus status;
 
