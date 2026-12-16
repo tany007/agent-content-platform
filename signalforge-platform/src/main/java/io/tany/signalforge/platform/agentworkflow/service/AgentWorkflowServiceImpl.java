@@ -11,7 +11,7 @@ import io.tany.signalforge.platform.workflow.repository.WorkflowRepository;
 import io.tany.signalforge.platform.workflow.service.WorkflowService;
 import io.tany.signalforge.platform.mission.service.MissionService;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import io.tany.signalforge.platform.agentworkflow.entity.AgentStageStatus;
 
 import java.time.Instant;
 import java.util.Locale;
@@ -27,17 +27,19 @@ public class AgentWorkflowServiceImpl implements AgentWorkflowService {
     private final WorkflowService workflowService;
     private final AgentRuntimeClient agentRuntimeClient;
     private final MissionService missionService;
+    private final AgentStageExecutionService stageExecutions;
 
     public AgentWorkflowServiceImpl(WorkflowRepository workflowRepository, WorkflowService workflowService,
-                                    AgentRuntimeClient agentRuntimeClient, MissionService missionService) {
+                                    AgentRuntimeClient agentRuntimeClient, MissionService missionService,
+                                    AgentStageExecutionService stageExecutions) {
         this.workflowRepository = workflowRepository;
         this.workflowService = workflowService;
         this.agentRuntimeClient = agentRuntimeClient;
         this.missionService = missionService;
+        this.stageExecutions = stageExecutions;
     }
 
     @Override
-    @Transactional
     public AgentResponse executeStage(UUID missionId, WorkflowStage stage) {
         WorkflowExecution workflowExecution = getLatestWorkflowExecution(missionId);
         validateWorkflowIsRunning(workflowExecution, missionId);
@@ -50,22 +52,20 @@ public class AgentWorkflowServiceImpl implements AgentWorkflowService {
             );
         }
 
-        return executeStageInternal(missionId, stage, workflowExecution);
+        return executeStageInternal(missionId, stage, workflowExecution, false);
     }
 
     @Override
-    @Transactional
     public AgentResponse executeNextStage(UUID missionId) {
         WorkflowExecution workflowExecution = getLatestWorkflowExecution(missionId);
         validateWorkflowIsRunning(workflowExecution, missionId);
 
         WorkflowStage nextStage = resolveCurrentStage(workflowExecution);
 
-        return executeStageInternal(missionId, nextStage, workflowExecution);
+        return executeStageInternal(missionId, nextStage, workflowExecution, false);
     }
 
     @Override
-    @Transactional
     public AgentResponse retryStage(UUID missionId, WorkflowStage stage) {
         WorkflowExecution workflowExecution = getLatestWorkflowExecution(missionId);
         validateWorkflowIsRunning(workflowExecution, missionId);
@@ -74,34 +74,34 @@ public class AgentWorkflowServiceImpl implements AgentWorkflowService {
             throw new IllegalStateException("Stage is not executable by an agent: " + stage);
         }
 
-        return executeStageInternal(missionId, stage, workflowExecution);
+        return executeStageInternal(missionId, stage, workflowExecution, true);
     }
 
-    private AgentResponse executeStageInternal(UUID missionId,
-                                               WorkflowStage stage,
-                                               WorkflowExecution workflowExecution) {
+    private AgentResponse executeStageInternal(UUID missionId, WorkflowStage stage,
+                                               WorkflowExecution workflowExecution, boolean retry) {
+        var mission = missionService.getMission(missionId);
+        var variables = runtimeVariables(mission.getDocumentText());
+        var executionId = stageExecutions.start(missionId, workflowExecution.getId(), stage,
+                mission.getObjective(), variables, retry);
+        workflowExecution.setCurrentStage(stage);
+
+        AgentResponse response;
         try {
-            workflowExecution.setCurrentStage(stage);
-            workflowRepository.save(workflowExecution);
-
-            AgentResponse agentResponse = agentRuntimeClient.executeAgent(
-                    missionId,
-                    stage,
-                    workflowExecution.getId(),
-                    missionService.getMission(missionId).getObjective(),
-                    runtimeVariables(missionService.getMission(missionId).getDocumentText())
-            );
-
-            applyAgentResponse(missionId, stage, workflowExecution, agentResponse);
-
-            return agentResponse;
-        } catch (AgentExecutionException e) {
-            markWorkflowFailed(missionId, workflowExecution, "Agent execution failed: " + e.getMessage());
-            throw e;
+            response = agentRuntimeClient.executeAgent(missionId, stage, executionId,
+                    mission.getObjective(), variables);
+            applyAgentResponse(missionId, stage, workflowExecution, response);
         } catch (RuntimeException e) {
-            markWorkflowFailed(missionId, workflowExecution, "Agent workflow stage failed: " + e.getMessage());
+            try {
+                markWorkflowFailed(missionId, workflowExecution, "Agent workflow stage failed: " + e.getMessage());
+            } finally {
+                stageExecutions.finish(executionId, AgentStageStatus.FAILED, null, e.getMessage());
+            }
             throw e;
         }
+        boolean completed = AGENT_STATUS_COMPLETED.equals(normalizeAgentStatus(response.getStatus()));
+        stageExecutions.finish(executionId, completed ? AgentStageStatus.COMPLETED : AgentStageStatus.FAILED,
+                response.getOutput(), completed ? null : response.getOutput());
+        return response;
     }
 
     private java.util.Map<String, Object> runtimeVariables(String documentText) {
@@ -128,12 +128,6 @@ public class AgentWorkflowServiceImpl implements AgentWorkflowService {
             markWorkflowFailed(missionId, workflowExecution, agentResponse.getOutput());
             return;
         }
-
-        markWorkflowFailed(
-                missionId,
-                workflowExecution,
-                "Unsupported agent status received: " + agentResponse.getStatus()
-        );
 
         throw new AgentExecutionException(
                 "Unsupported agent status received from agent runtime: " + agentResponse.getStatus()
