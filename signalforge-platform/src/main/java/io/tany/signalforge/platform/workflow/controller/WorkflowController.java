@@ -1,6 +1,8 @@
 package io.tany.signalforge.platform.workflow.controller;
 
 import io.tany.signalforge.contracts.enums.WorkflowStatus;
+import io.tany.signalforge.agent.runtime.client.dto.AgentResponse;
+import io.tany.signalforge.platform.agentworkflow.service.AgentWorkflowService;
 import io.tany.signalforge.platform.workflow.dto.WorkflowResponse;
 import io.tany.signalforge.platform.workflow.service.WorkflowService;
 
@@ -18,9 +20,11 @@ import java.util.UUID;
 public class WorkflowController {
 
     private final WorkflowService workflowService;
+    private final AgentWorkflowService agentWorkflowService;
 
-    public WorkflowController(WorkflowService workflowService) {
+    public WorkflowController(WorkflowService workflowService, AgentWorkflowService agentWorkflowService) {
         this.workflowService = workflowService;
+        this.agentWorkflowService = agentWorkflowService;
     }
 
     @PostMapping
@@ -33,6 +37,11 @@ public class WorkflowController {
     public ResponseEntity<WorkflowResponse> getWorkflow(@PathVariable UUID missionId) {
         WorkflowResponse response = workflowService.getWorkflow(missionId);
         return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/{missionId}/execute-next")
+    public ResponseEntity<AgentResponse> executeNextStage(@PathVariable UUID missionId) {
+        return ResponseEntity.ok(agentWorkflowService.executeNextStage(missionId));
     }
 
     @PutMapping("/{missionId}")

@@ -1,4 +1,4 @@
-package io.tany.signalforge.platform.workflow.stages;
+package io.tany.signalforge.contracts.workflow;
 
 public enum WorkflowStage {
 

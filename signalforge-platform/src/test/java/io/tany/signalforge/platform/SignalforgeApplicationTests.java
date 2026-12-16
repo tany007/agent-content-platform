@@ -6,6 +6,7 @@ import io.tany.signalforge.contracts.enums.PublishingPlatform;
 import io.tany.signalforge.contracts.enums.WorkflowStatus;
 import io.tany.signalforge.platform.approval.dto.ApprovalRequest;
 import io.tany.signalforge.platform.approval.service.ApprovalService;
+import io.tany.signalforge.platform.config.TestConfig;
 import io.tany.signalforge.platform.mission.dto.CreateMissionRequest;
 import io.tany.signalforge.platform.mission.service.MissionService;
 import io.tany.signalforge.platform.publishing.dto.PublishRequest;
@@ -14,9 +15,13 @@ import io.tany.signalforge.platform.support.PostgresTestContainerITBaseClass;
 import io.tany.signalforge.platform.workflow.service.WorkflowService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
+@SpringBootTest
+@Import(TestConfig.class)
 class SignalforgeApplicationTests extends PostgresTestContainerITBaseClass {
 
 	@Autowired
@@ -53,20 +58,14 @@ class SignalforgeApplicationTests extends PostgresTestContainerITBaseClass {
 		assertThat(workflow.getStatus()).isEqualTo(WorkflowStatus.RUNNING);
 		assertThat(workflow.getStartedAt()).isNotNull();
 
-		var missionAfterWorkflow =
-				missionService.getMission(missionId);
+		var missionAfterWorkflow = missionService.getMission(missionId);
 
-		assertThat(missionAfterWorkflow.getStatus())
-				.isEqualTo(MissionStatus.IN_PROGRESS);
+		assertThat(missionAfterWorkflow.getStatus()).isEqualTo(MissionStatus.IN_PROGRESS);
 
 		// Complete the Workflow
 		workflowService.completeWorkflow(missionId);
 
-		assertThat(
-				missionService.getMission(missionId)
-						.getStatus())
-				.isEqualTo(
-						MissionStatus.WAITING_APPROVAL);
+		assertThat(missionService.getMission(missionId).getStatus()).isEqualTo(MissionStatus.WAITING_APPROVAL);
 
 		// Create approval and approve (approve expects approvalId)
 		ApprovalRequest approvalRequest = new ApprovalRequest();
@@ -86,11 +85,7 @@ class SignalforgeApplicationTests extends PostgresTestContainerITBaseClass {
 		assertThat(approval.getStatus()).isEqualTo(ApprovalStatus.APPROVED);
 		assertThat(approval.getApprovedAt()).isNotNull();
 
-		assertThat(
-				missionService.getMission(missionId)
-						.getStatus())
-				.isEqualTo(
-						MissionStatus.APPROVED);
+		assertThat(missionService.getMission(missionId).getStatus()).isEqualTo(MissionStatus.APPROVED);
 
 		// Publish
 		PublishRequest publishRequest = new PublishRequest();

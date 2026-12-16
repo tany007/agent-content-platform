@@ -1,6 +1,7 @@
 package io.tany.signalforge.platform.mission.integration;
 
 import io.tany.signalforge.contracts.enums.MissionStatus;
+import io.tany.signalforge.platform.config.TestConfig;
 import io.tany.signalforge.platform.mission.dto.CreateMissionRequest;
 import io.tany.signalforge.platform.mission.dto.MissionResponse;
 import io.tany.signalforge.platform.mission.dto.UpdateMissionRequest;
@@ -9,12 +10,16 @@ import io.tany.signalforge.platform.support.PostgresTestContainerITBaseClass;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 
 import java.util.UUID;
 
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 
+@SpringBootTest
+@Import(TestConfig.class)
 public class MissionServiceIT extends PostgresTestContainerITBaseClass {
 
     @Autowired

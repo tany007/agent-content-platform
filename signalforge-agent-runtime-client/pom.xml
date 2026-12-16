@@ -11,6 +11,30 @@
 
     <artifactId>signalforge-agent-runtime-client</artifactId>
 
+    <dependencies>
+        <dependency>
+            <groupId>io.tany.signalforge</groupId>
+            <artifactId>signalforge-api-contracts</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.tany.signalforge</groupId>
+            <artifactId>signalforge-common</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-context</artifactId>
+        </dependency>
+    </dependencies>
+
     <properties>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>

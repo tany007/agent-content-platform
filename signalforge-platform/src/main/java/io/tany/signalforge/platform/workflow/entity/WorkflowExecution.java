@@ -1,7 +1,7 @@
 package io.tany.signalforge.platform.workflow.entity;
 
 import io.tany.signalforge.contracts.enums.WorkflowStatus;
-import io.tany.signalforge.platform.workflow.stages.WorkflowStage;
+import io.tany.signalforge.contracts.workflow.WorkflowStage;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -33,4 +33,7 @@ public class WorkflowExecution {
     private Instant startedAt;
 
     private Instant completedAt;
+
+    @Column(columnDefinition = "TEXT") // Using TEXT for potentially longer outputs
+    private String output;
 }
