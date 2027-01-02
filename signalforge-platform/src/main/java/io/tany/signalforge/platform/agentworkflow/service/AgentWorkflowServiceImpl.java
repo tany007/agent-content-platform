@@ -80,27 +80,27 @@ public class AgentWorkflowServiceImpl implements AgentWorkflowService {
     private AgentResponse executeStageInternal(UUID missionId, WorkflowStage stage,
                                                WorkflowExecution workflowExecution, boolean retry) {
         var mission = missionService.getMission(missionId);
-        var variables = runtimeVariables(mission.getDocumentText());
-        var executionId = stageExecutions.start(missionId, workflowExecution.getId(), stage,
-                mission.getObjective(), variables, retry);
+        var started = stageExecutions.startWithInputs(missionId, workflowExecution.getId(), stage,
+                mission.getObjective(), runtimeVariables(mission.getDocumentText()), retry);
+        var executionId = started.id();
         workflowExecution.setCurrentStage(stage);
 
         AgentResponse response;
         try {
             response = agentRuntimeClient.executeAgent(missionId, stage, executionId,
-                    mission.getObjective(), variables);
+                    mission.getObjective(), started.variables());
             applyAgentResponse(missionId, stage, workflowExecution, response);
         } catch (RuntimeException e) {
             try {
                 markWorkflowFailed(missionId, workflowExecution, "Agent workflow stage failed: " + e.getMessage());
             } finally {
-                stageExecutions.finish(executionId, AgentStageStatus.FAILED, null, e.getMessage());
+                stageExecutions.finish(executionId, AgentStageStatus.FAILED, null, e.getMessage(), null);
             }
             throw e;
         }
         boolean completed = AGENT_STATUS_COMPLETED.equals(normalizeAgentStatus(response.getStatus()));
         stageExecutions.finish(executionId, completed ? AgentStageStatus.COMPLETED : AgentStageStatus.FAILED,
-                response.getOutput(), completed ? null : response.getOutput());
+                response.getOutput(), completed ? null : response.getOutput(), response.getSources());
         return response;
     }
 

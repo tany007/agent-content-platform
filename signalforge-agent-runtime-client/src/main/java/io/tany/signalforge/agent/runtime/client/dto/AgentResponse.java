@@ -18,4 +18,5 @@ public class AgentResponse {
     private UUID executionId;
     private String status; // e.g., "COMPLETED", "FAILED"
     private String output;
+    private String sources;
 }

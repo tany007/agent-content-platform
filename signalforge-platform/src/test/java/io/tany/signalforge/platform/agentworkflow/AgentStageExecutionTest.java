@@ -42,6 +42,7 @@ class AgentStageExecutionTest {
     @Autowired AgentWorkflowService agents;
     @Autowired AgentStageExecutionService history;
     @Autowired AgentRuntimeClient runtime;
+    @Autowired tools.jackson.databind.ObjectMapper mapper;
 
     @BeforeEach
     void configureRuntime() {
@@ -87,6 +88,45 @@ class AgentStageExecutionTest {
     }
 
     @Test
+    void forwardsExactLatestOutputsAndRecordsTheSameVariables() {
+        UUID mission = startMission();
+        String research = "  Revised findings\nRetrieved news sources\n\"solar\"  ";
+        String sources = "News | https://example.org/news\nExcerpt\nRetrieved news sources\nMore details";
+        String claims = "Verified\nclaim 1";
+        when(runtime.executeAgent(eq(mission), any(), any(), anyString(), anyMap()))
+                .thenReturn(AgentResponse.builder().status("COMPLETED").output("old").sources("old sources").build(),
+                        AgentResponse.builder().status("COMPLETED").output(research).sources(sources).build(),
+                        AgentResponse.builder().status("COMPLETED").output(claims).build(),
+                        AgentResponse.builder().status("COMPLETED").output("draft").build());
+        agents.executeNextStage(mission);
+        agents.retryStage(mission, WorkflowStage.RESEARCH);
+        agents.executeNextStage(mission);
+        agents.executeNextStage(mission);
+
+        var entries = history.history(mission);
+        Map<String, Object> fact = Map.of("documentText", "source text", "researchOutput", research, "sources", sources);
+        Map<String, Object> writing = Map.of("documentText", "source text", "researchOutput", research,
+                "verifiedClaims", claims, "sources", sources);
+        verify(runtime).executeAgent(eq(mission), eq(WorkflowStage.FACT_CHECK), any(), anyString(), eq(fact));
+        verify(runtime).executeAgent(eq(mission), eq(WorkflowStage.WRITING), any(), anyString(), eq(writing));
+        assertThat(mapper.readTree(entries.get(2).inputJson()).get("variables")).isEqualTo(mapper.valueToTree(fact));
+        assertThat(mapper.readTree(entries.get(3).inputJson()).get("variables")).isEqualTo(mapper.valueToTree(writing));
+    }
+
+    @Test
+    void rejectsPrerequisitesFromEarlierWorkflowForSameMission() {
+        UUID mission = startMission();
+        agents.executeNextStage(mission);
+        agents.executeNextStage(mission);
+        agents.executeNextStage(mission);
+        workflows.startWorkflow(mission);
+        assertThatThrownBy(() -> agents.retryStage(mission, WorkflowStage.FACT_CHECK))
+                .isInstanceOf(ResponseStatusException.class).hasMessageContaining("Missing completed RESEARCH");
+        assertThat(history.history(mission)).hasSize(3);
+        verify(runtime, times(3)).executeAgent(any(), any(), any(), anyString(), anyMap());
+    }
+
+    @Test
     void persistsFailureWhenRuntimeThrows() {
         UUID mission = startMission();
         when(runtime.executeAgent(any(), any(), any(), anyString(), anyMap()))
@@ -108,7 +148,7 @@ class AgentStageExecutionTest {
         assertThat(history.history(mission).getFirst().status()).isEqualTo(AgentStageStatus.RUNNING);
         assertThatThrownBy(() -> history.start(mission, workflow, WorkflowStage.RESEARCH, "input", Map.of(), false))
                 .isInstanceOf(ResponseStatusException.class);
-        history.finish(running, AgentStageStatus.FAILED, null, "test cleanup");
+        history.finish(running, AgentStageStatus.FAILED, null, "test cleanup", null);
 
         when(runtime.executeAgent(any(), any(), any(), anyString(), anyMap()))
                 .thenReturn(AgentResponse.builder().status("FAILED").output("no evidence").build());

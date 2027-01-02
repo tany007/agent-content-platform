@@ -15,6 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -34,6 +35,14 @@ public class AgentStageExecutionService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public UUID start(UUID missionId, UUID workflowId, WorkflowStage stage, String input,
                       Map<String, Object> variables, boolean retry) {
+        return startWithInputs(missionId, workflowId, stage, input, variables, retry).id();
+    }
+
+    public record StartedStage(UUID id, Map<String, Object> variables) {}
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public StartedStage startWithInputs(UUID missionId, UUID workflowId, WorkflowStage stage, String input,
+                                        Map<String, Object> supplied, boolean retry) {
         var workflow = workflows.findByIdForUpdate(workflowId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Workflow not found"));
         if (!workflow.getMissionId().equals(missionId) || workflow.getStatus() != WorkflowStatus.RUNNING) {
@@ -48,6 +57,17 @@ public class AgentStageExecutionService {
         }
         if (repository.existsByWorkflowIdAndStatus(workflowId, AgentStageStatus.RUNNING)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "An agent stage is already running");
+        }
+        var variables = new HashMap<>(supplied);
+        if (stage == WorkflowStage.FACT_CHECK || stage == WorkflowStage.WRITING) {
+            var research = completedStage(workflowId, WorkflowStage.RESEARCH);
+            variables.put("researchOutput", research.getOutput());
+            if (research.getSources() != null) {
+                variables.put("sources", research.getSources());
+            }
+        }
+        if (stage == WorkflowStage.WRITING) {
+            variables.put("verifiedClaims", completedStage(workflowId, WorkflowStage.FACT_CHECK).getOutput());
         }
         int attempt = repository.findTopByWorkflowIdAndStageOrderByAttemptNumberDesc(workflowId, stage)
                 .map(existing -> existing.getAttemptNumber() + 1).orElse(1);
@@ -66,11 +86,19 @@ public class AgentStageExecutionService {
             workflow.setCurrentStage(stage);
             workflows.save(workflow);
         }
-        return repository.saveAndFlush(execution).getId();
+        return new StartedStage(repository.saveAndFlush(execution).getId(), Map.copyOf(variables));
+    }
+
+    private AgentStageExecution completedStage(UUID workflowId, WorkflowStage stage) {
+        return repository.findTopByWorkflowIdAndStageAndStatusOrderByAttemptNumberDesc(
+                        workflowId, stage, AgentStageStatus.COMPLETED)
+                .filter(entry -> entry.getOutput() != null && !entry.getOutput().isBlank())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Missing completed " + stage + " output for workflow " + workflowId));
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void finish(UUID id, AgentStageStatus status, String output, String error) {
+    public void finish(UUID id, AgentStageStatus status, String output, String error, String sources) {
         if (status == AgentStageStatus.RUNNING || status == null) throw new IllegalArgumentException("Terminal status required");
         var execution = repository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Stage execution not found"));
@@ -79,6 +107,9 @@ public class AgentStageExecutionService {
         }
         execution.setStatus(status);
         execution.setOutput(output);
+        if (status == AgentStageStatus.COMPLETED && execution.getStage() == WorkflowStage.RESEARCH) {
+            execution.setSources(sources);
+        }
         execution.setErrorMessage(error);
         execution.setCompletedAt(Instant.now());
         repository.save(execution);

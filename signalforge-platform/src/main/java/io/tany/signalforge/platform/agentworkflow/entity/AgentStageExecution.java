@@ -43,6 +43,9 @@ public class AgentStageExecution {
     @Column(columnDefinition = "text")
     private String output;
 
+    @Column(columnDefinition = "text")
+    private String sources;
+
     @Column(name = "error_message", columnDefinition = "text")
     private String errorMessage;
 
